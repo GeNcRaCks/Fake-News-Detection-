@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AI-powered Fake News Detection System. Verify news authenticity with machine learning and trusted source evidence.">
+    <meta name="keywords" content="fake news, fact check, news verification, AI, machine learning">
+    <title>VerifyAI — Fake News Detection System</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Particle Canvas Background -->
+    <canvas id="particleCanvas"></canvas>
+
+    <!-- Theme Toggle -->
+    <button class="theme-toggle" id="themeToggle" title="Toggle Dark/Light Mode" aria-label="Toggle theme">
+        <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
+    </button>
+
+    <!-- History Sidebar Toggle -->
+    <button class="history-toggle" id="historyToggle" title="Search History" aria-label="Toggle search history">
+        <i class="bi bi-clock-history"></i>
+        <span class="history-badge" id="historyBadge">0</span>
+    </button>
+
+    <!-- History Sidebar -->
+    <div class="history-sidebar" id="historySidebar">
+        <div class="history-header">
+            <h3><i class="bi bi-clock-history"></i> Search History</h3>
+            <button class="btn-close-history" id="closeHistory" aria-label="Close history">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="history-actions">
+            <button class="btn-clear-history" id="clearHistory">
+                <i class="bi bi-trash3"></i> Clear All
+            </button>
+        </div>
+        <div class="history-list" id="historyList">
+            <div class="history-empty" id="historyEmpty">
+                <i class="bi bi-inbox"></i>
+                <p>No searches yet</p>
+            </div>
+        </div>
+    </div>
+    <div class="history-overlay" id="historyOverlay"></div>
+
+    <!-- Main Content -->
+    <main class="main-container">
+        <!-- Hero Section -->
+        <header class="hero-section" id="heroSection">
+            <div class="hero-badge">
+                <i class="bi bi-shield-check"></i> AI-Powered Verification
+            </div>
+            <h1 class="hero-title">
+                <span class="gradient-text">VerifyAI</span>
+            </h1>
+            <p class="hero-subtitle">
+                Detect fake news with machine learning &amp; real-time evidence from trusted sources
+            </p>
+            <div class="hero-stats">
+                <div class="stat-item">
+                    <span class="stat-number">65K+</span>
+                    <span class="stat-label">Articles Trained</span>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat-item">
+                    <span class="stat-number">95%+</span>
+                    <span class="stat-label">Accuracy</span>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat-item">
+                    <span class="stat-number">20+</span>
+                    <span class="stat-label">Trusted Sources</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Input Section -->
+        <section class="input-section" id="inputSection">
+            <div class="glass-card input-card">
+                <div class="card-header-custom">
+                    <h2><i class="bi bi-search"></i> Verify News</h2>
+                    <p>Paste a news statement, headline, or article excerpt below</p>
+                </div>
+
+                <form id="predictForm" autocomplete="off">
+                    <div class="textarea-wrapper">
+                        <textarea
+                            id="newsInput"
+                            class="news-textarea"
+                            placeholder="Enter or paste news text here..."
+                            rows="5"
+                            maxlength="5000"
+                            required
+                        ></textarea>
+                        <div class="char-counter">
+                            <span id="charCount">0</span> / 5000 characters
+                        </div>
+                    </div>
+
+                    <div class="sample-section">
+                        <span class="sample-label"><i class="bi bi-lightbulb"></i> Try a sample:</span>
+                        <div class="sample-chips">
+                            <button type="button" class="sample-chip" data-text="The government announced a new budget plan for 2025 focusing on infrastructure development and healthcare improvements across the country.">
+                                📰 Budget Announcement
+                            </button>
+                            <button type="button" class="sample-chip" data-text="BREAKING: Scientists discover that drinking hot water with lemon cures all types of cancer! Doctors don't want you to know this secret!">
+                                🛸 Miracle Cure Claim
+                            </button>
+                            <button type="button" class="sample-chip" data-text="Aliens landed in downtown Karachi yesterday and were seen shaking hands with local officials. The government is covering it up!">
+                                👽 Alien Landing
+                            </button>
+                            <button type="button" class="sample-chip" data-text="The World Health Organization released new guidelines for preventing the spread of infectious diseases in densely populated areas.">
+                                🏥 WHO Guidelines
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="verify-button" id="verifyBtn">
+                        <span class="btn-text">
+                            <i class="bi bi-shield-check"></i> Verify Now
+                        </span>
+                        <span class="btn-loading" style="display: none;">
+                            <div class="spinner"></div> Analyzing...
+                        </span>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Loading Skeleton -->
+        <section class="loading-section" id="loadingSection" style="display: none;">
+            <div class="glass-card">
+                <div class="skeleton-group">
+                    <div class="skeleton skeleton-title"></div>
+                    <div class="skeleton skeleton-gauge"></div>
+                    <div class="skeleton skeleton-text"></div>
+                    <div class="skeleton skeleton-text short"></div>
+                    <div class="skeleton skeleton-text"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Error Section -->
+        <section class="error-section" id="errorSection" style="display: none;">
+            <div class="glass-card error-card">
+                <div class="error-icon">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                </div>
+                <h3 id="errorTitle">Error</h3>
+                <p id="errorMessage">Something went wrong.</p>
+                <button class="btn-retry" id="retryBtn">
+                    <i class="bi bi-arrow-clockwise"></i> Try Again
+                </button>
+            </div>
+        </section>
+
+        <!-- Results Section -->
+        <section class="results-section" id="resultsSection" style="display: none;">
+
+            <!-- Verdict Card -->
+            <div class="glass-card verdict-card" id="verdictCard">
+                <div class="verdict-row">
+                    <div class="gauge-container">
+                        <svg class="confidence-gauge" viewBox="0 0 200 200" id="confidenceGauge">
+                            <circle class="gauge-bg" cx="100" cy="100" r="85" />
+                            <circle class="gauge-fill" cx="100" cy="100" r="85" id="gaugeFill" />
+                            <text class="gauge-text" x="100" y="90" id="gaugePercent">0%</text>
+                            <text class="gauge-label" x="100" y="115" id="gaugeLabel">Confidence</text>
+                        </svg>
+                    </div>
+                    <div class="verdict-info">
+                        <div class="verdict-badge" id="verdictBadge">
+                            <span class="verdict-icon" id="verdictIcon"></span>
+                            <span class="verdict-text" id="verdictText">LOADING</span>
+                        </div>
+                        <div class="probability-bars">
+                            <div class="prob-bar-group">
+                                <div class="prob-label">
+                                    <span>Real Probability</span>
+                                    <span class="prob-value" id="realProbValue">0%</span>
+                                </div>
+                                <div class="prob-bar">
+                                    <div class="prob-bar-fill real" id="realProbBar" style="width: 0%"></div>
+                                </div>
+                            </div>
+                            <div class="prob-bar-group">
+                                <div class="prob-label">
+                                    <span>Fake Probability</span>
+                                    <span class="prob-value" id="fakeProbValue">0%</span>
+                                </div>
+                                <div class="prob-bar">
+                                    <div class="prob-bar-fill fake" id="fakeProbBar" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="btn-copy-result" id="copyResultBtn" title="Copy result">
+                            <i class="bi bi-clipboard"></i> Copy Result
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Explanation Card -->
+            <div class="glass-card explanation-card" id="explanationCard">
+                <div class="card-header-custom clickable" id="explanationToggle">
+                    <h2><i class="bi bi-cpu"></i> AI Analysis</h2>
+                    <i class="bi bi-chevron-down toggle-arrow" id="explanationArrow"></i>
+                </div>
+                <div class="explanation-content" id="explanationContent">
+                    <!-- Credibility Score -->
+                    <div class="credibility-section">
+                        <div class="credibility-header">
+                            <h4>Credibility Score</h4>
+                            <span class="credibility-badge" id="credibilityBadge">--</span>
+                        </div>
+                        <div class="credibility-bar-wrapper">
+                            <div class="credibility-bar">
+                                <div class="credibility-bar-fill" id="credibilityBarFill" style="width: 0%"></div>
+                            </div>
+                            <span class="credibility-value" id="credibilityValue">0/100</span>
+                        </div>
+                    </div>
+
+                    <!-- Readability -->
+                    <div class="readability-section">
+                        <h4><i class="bi bi-book"></i> Readability</h4>
+                        <div class="readability-info">
+                            <span class="readability-score" id="readabilityScore">--</span>
+                            <span class="readability-label" id="readabilityLabel">--</span>
+                        </div>
+                        <p class="readability-desc" id="readabilityDesc">--</p>
+                    </div>
+
+                    <!-- Influencing Words -->
+                    <div class="words-section">
+                        <div class="words-group">
+                            <h4><i class="bi bi-hand-thumbs-up-fill text-success"></i> Words Suggesting REAL</h4>
+                            <div class="word-chips" id="realWordChips">
+                                <span class="no-data">No significant features</span>
+                            </div>
+                        </div>
+                        <div class="words-group">
+                            <h4><i class="bi bi-hand-thumbs-down-fill text-danger"></i> Words Suggesting FAKE</h4>
+                            <div class="word-chips" id="fakeWordChips">
+                                <span class="no-data">No significant features</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Flags -->
+                    <div class="flags-section" id="flagsSection" style="display: none;">
+                        <h4><i class="bi bi-flag-fill"></i> Red Flags</h4>
+                        <div class="flags-list" id="flagsList"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Articles Card -->
+            <div class="glass-card articles-card" id="articlesCard">
+                <div class="card-header-custom">
+                    <h2><i class="bi bi-newspaper"></i> Related Articles</h2>
+                    <div class="articles-meta">
+                        <span class="articles-count" id="articlesCount">0 articles found</span>
+                        <span class="trusted-count" id="trustedCount">0 from trusted sources</span>
+                    </div>
+                </div>
+                <div class="articles-error" id="articlesError" style="display: none;">
+                    <i class="bi bi-exclamation-circle"></i>
+                    <span id="articlesErrorText"></span>
+                </div>
+                <div class="articles-grid" id="articlesGrid">
+                    <div class="no-articles" id="noArticles" style="display: none;">
+                        <i class="bi bi-newspaper"></i>
+                        <p>No related articles found from trusted sources.</p>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <div class="footer-content">
+                <p>
+                    <i class="bi bi-shield-check"></i> VerifyAI — Fake News Detection System
+                </p>
+                <p class="footer-sub">
+                    Powered by Machine Learning &bull; TF-IDF + Logistic Regression &bull;
+                    <a href="https://newsapi.org" target="_blank" rel="noopener">NewsAPI</a>
+                </p>
+            </div>
+        </footer>
+    </main>
+
+    <!-- Toast Notification -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
